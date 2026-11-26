@@ -1,6 +1,6 @@
 // 카메라 + 손·얼굴 찾기 (MediaPipe Tasks, 아이패드 안에서만 처리 · 영상은 저장하지 않음)
 // Mac 앱처럼 화면을 좌우 반전한 좌표로 바꿔서 엔진에 넣음 (x → 1 - x)
-const MP = "./vendor/mediapipe/vision_bundle.mjs";
+const MP = new URL("../vendor/mediapipe/vision_bundle.mjs", import.meta.url).href;
 const WASM = new URL("./vendor/mediapipe/wasm", location.href).href;
 const MODELS = {
   hand: ["./models/hand_landmarker.task", "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task"],
