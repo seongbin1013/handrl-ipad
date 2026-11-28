@@ -233,7 +233,7 @@ function render() {
 }
 function pageHtml() {
   const p = app.page;
-  return p === "home" ? P.home() : p === "modes" ? P.modes() : p === "gestures" ? P.gestures() : p === "history" ? P.history(app.period)
+  return p === "home" ? P.home() : p === "modes" ? P.modes() : p === "gestures" ? P.gestures(app.gOpen) : p === "history" ? P.history(app.period)
     : p === "smart" ? P.smart() : p === "settings" ? P.settings() : p === "account" ? P.account() : P.home();
 }
 function refreshMain() { const m = document.getElementById("main"); if (m) { const y = m.scrollTop; m.innerHTML = pageHtml(); m.scrollTop = y; } else render(); }
@@ -266,8 +266,15 @@ function onTutChange(now) {
   clearTimeout(autoNext);
   if (t.done && t.i + 1 < t.total) {
     // 성공하면 1.2초 뒤 자동으로 다음 (화면을 안 만져도 되게)
-    const i = t.i; autoNext = setTimeout(() => { if (app.tut === t && t.i === i && t.done) { t.complete(nowS()); app.tutVer = t.ver; onTutChange(nowS()); } }, 1200);
+    // (11일차) 완료 버튼이 1.2초 동안 차오르고(프로그레스 버튼) → 체크로 바뀐 뒤 넘어감
+    const i = t.i; autoNext = setTimeout(() => { if (app.tut === t && t.i === i && t.done) doneMorph(() => { if (app.tut === t && t.i === i && t.done) { t.complete(nowS()); app.tutVer = t.ver; onTutChange(nowS()); } }); }, 1200);
   }
+}
+function doneMorph(then) {   // 누르면 버튼이 체크로 바뀌었다가 다음으로 (전송 버튼)
+  const b = document.getElementById("donebtn");
+  if (!b || b.classList.contains("sent")) return then();
+  b.classList.add("sent"); b.querySelector(".lbl").innerHTML = icon("check", 26, "#fff", 3.2);
+  setTimeout(then, 320);
 }
 function finishTutorial() {
   const t = app.tut;
@@ -368,12 +375,16 @@ const A = {
   "cam-allow": async () => { await ensureCamera(); render(); },
   "setup-no-signal": () => { store.set({ touchSignal: false }); go("login"); },
   "go-login": () => go("login"),
+  "setup-next": () => P.SHOW_LOGIN ? go("login") : A["go-tutstart"](),
+  "g-open": el => { const k = el.dataset.k; app.gOpen = app.gOpen === k ? null : k; refreshMain(); },
+  "open-smart": () => { const v = document.getElementById("linkin")?.value?.trim(); if (v) openLink(v); else A.paste(); },
   login: () => msg("로그인은 아직 준비 중이에요. 지금은 이 iPad에만 저장돼요"),
   "go-tutstart": () => { if (S.onboarded && S.tutorialDone) return go("main", { page: "home" }); store.set({ onboarded: true }); startTutorial(null); },
   "tut-later": () => { store.set({ onboarded: true }); go("main", { page: "home" }); },
   "tut-begin": () => beginTutorial(),
   "tut-skip": () => { const t = app.tut; if (!t) return; t.skip(nowS()); app.tutVer = t.ver; onTutChange(nowS()); },
-  "tut-done": () => { const t = app.tut; if (!t || !t.complete(nowS())) return; app.tutVer = t.ver; onTutChange(nowS()); },
+  "tut-done": () => { const t = app.tut; if (!t || !t.done) return; clearTimeout(autoNext); const i = t.i;
+    doneMorph(() => { if (app.tut !== t || t.i !== i || !t.complete(nowS())) return; app.tutVer = t.ver; onTutChange(nowS()); }); },
   "tut-finish": () => { app.tut = null; go("main", { page: "home" }); },
   "tut-again": () => startTutorial(null),
   practice: el => startTutorial(el.dataset.k),
@@ -395,14 +406,14 @@ const A = {
   "cam-retry": () => ensureCamera(),
   pill: () => { if (vision.state !== "ready") { if (vision.state === "denied") msg("설정 › Safari › 카메라에서 허용해 주세요"); else ensureCamera(); } },
   paste: async () => {
-    try { const t = await navigator.clipboard.readText(); const i = document.getElementById("linkin"); if (i) { i.value = t; } if (parseYouTube(t)) openLink(t); else msg("복사한 유튜브 주소가 없어요"); }
+    try { const t = await navigator.clipboard.readText(); const i = document.getElementById("linkin"); if (i) { i.value = t; } if (parseYouTube(t)) openLink(t); else { shakeField(); msg("복사한 유튜브 주소가 없어요"); } }
     catch { msg("주소 칸을 길게 눌러 붙여 넣어 주세요"); document.getElementById("linkin")?.focus(); }
   },
   "open-link": () => openLink(document.getElementById("linkin")?.value),
   "src-yt": () => { document.getElementById("linkin")?.focus(); msg("유튜브 앱에서 공유 › 링크 복사 → 여기 붙여넣기"); },
   "src-music": () => { document.getElementById("linkin")?.focus(); msg("재생목록 주소를 붙여 넣으면 휙으로 다음 곡이에요"); },
   "src-pdf": () => pickPdf(null),
-  mode: el => { const m = el.dataset.m; if (m === "present") return pickPdf("present");
+  mode: el => { const m = el.dataset.m; store.set({ lastModeKey: m }); if (m === "present") return pickPdf("present");
     app.pendingMode = m; app.page = "home"; render(); document.getElementById("linkin")?.focus();
     const last = S.recent.find(r => r.type !== "pdf"); if (last) openRecent(last, m); else msg("유튜브 주소를 붙여 넣어 주세요"); },
   "open-recent": el => openRecent(S.recent[+el.dataset.i]),
@@ -420,9 +431,14 @@ function confirmTwice(k) {
 }
 function openLink(text) {
   const y = parseYouTube(text);
-  if (!y) { msg("유튜브 주소를 확인해 주세요"); return; }
+  if (!y) { shakeField(); msg("유튜브 주소를 확인해 주세요"); return; }
   openView({ type: "yt", id: y.video, list: y.list, start: y.start, title: y.list && !y.video ? "재생목록" : "" }, app.pendingMode || null);
   app.pendingMode = null;
+}
+function shakeField() {   // (11일차) 입력 오류 흔들기
+  const f = document.querySelector(".link-field"); if (!f) return;
+  f.classList.remove("shake"); void f.offsetWidth; f.classList.add("shake");
+  setTimeout(() => f.classList.remove("shake"), 700);
 }
 function openRecent(r, mode = null) {
   if (!r) return;
@@ -444,6 +460,11 @@ document.addEventListener("click", e => {
   const el = e.target.closest("[data-act]");
   if (el && A[el.dataset.act]) { e.preventDefault(); A[el.dataset.act](el); return; }
   if (app.route === "viewer") { const l = document.getElementById("legend"); if (l) { l.style.opacity = "1"; clearTimeout(l._t); l._t = setTimeout(() => (l.style.opacity = "0"), 4000); } }
+});
+document.addEventListener("input", e => {
+  if (e.target.id !== "linkin") return;
+  const b = document.getElementById("openbtn"); if (!b) return;
+  b.innerHTML = e.target.value.trim() ? "열기" : `${icon("clipboard", 18, "#fff")}붙여넣고 열기`;
 });
 document.addEventListener("keydown", e => {
   if (e.target.id === "linkin" && e.key === "Enter") return openLink(e.target.value);

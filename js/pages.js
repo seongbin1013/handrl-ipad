@@ -3,6 +3,11 @@ import { icon, glyph } from "./icons.js";
 import { STEPS, levelText, DETAIL_KO, DETAIL_KIND } from "./tutorial.js";
 import { store } from "./store.js";
 
+// (11일차) 힉의 법칙: 아직 안 되는 기능 · 시험용 기능은 숨김 (?dev=1 이면 보임)
+export const DEV = new URLSearchParams(location.search).has("dev");
+export const SHOW_LOGIN = DEV;            // 로그인은 아직 "준비 중"이라 처음 실행 흐름에서 뺌
+const ONB_N = SHOW_LOGIN ? 3 : 2;
+const textBtn = (act, t, extra = "") => `<button class="btn text" data-act="${act}" ${extra}>${t}</button>`;
 export const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const S = () => store.s;
 const sw = (on, act, extra = "") => `<button class="switch ${on ? "on" : ""}" data-act="${act}" ${extra} aria-pressed="${on}"></button>`;
@@ -29,7 +34,7 @@ export function welcome() {
         `<div class="item"><div class="tile">${glyph(g, 28)}</div><b>${t}</b></div>`).join("")}
     </div>
     <button class="btn primary block" data-act="go-setup" style="margin-top:8px;height:64px;font-size:20px">시작하기</button>
-    ${dots(3, 0)}
+    ${dots(ONB_N, 0)}
   </div></div>`;
 }
 
@@ -43,16 +48,13 @@ export function setup(cam) {
       <div class="item"><div class="tile">${icon("camera", 22, "#3D5AFE")}</div><div class="grow"><b>카메라</b><p>손 모양을 보려면 필요해요</p></div>
         ${camOk ? `<span class="badge green">${icon("check", 14, "#2FB574", 3)}&nbsp;허용됨</span>`
           : cam === "denied" ? `<span class="badge" style="background:#FDECEC;color:#E5484D">설정에서 허용 필요</span>`
-          : `<button class="btn soft small" data-act="cam-allow">${camLoading ? "준비 중…" : "허용하기"}</button>`}</div>
+          : `<button class="btn soft small ${camLoading ? "loading" : ""}" data-act="cam-allow" ${camLoading ? "disabled" : ""}>${camLoading ? `<span class="spin"></span>준비 중` : "허용하기"}</button>`}</div>
       <div class="item"><div class="tile">${icon("sun", 22, "#3D5AFE")}</div><div class="grow"><b>화면 켜 두기</b><p>제스처를 쓰는 동안 화면이 꺼지지 않게 해요</p></div>${sw(S().keepAwake, "toggle", 'data-key="keepAwake"')}</div>
       <div class="item"><div class="tile">${icon("hand-heart", 22, "#3D5AFE")}</div><div class="grow"><b>화면 터치 신호로 더 잘 맞추기 <span class="badge">추천</span></b><p>제스처 바로 뒤에 화면을 눌러 되돌리거나 다시 누르면, 그걸 보고 내 손에 맞게 조정해요. 무엇을 봤는지는 저장하지 않아요.</p></div>${sw(S().touchSignal, "toggle", 'data-key="touchSignal"')}</div>
     </div>
     <p class="muted" style="font-size:13px;margin:0">설정 › 맞춤에서 언제든 바꿀 수 있어요</p>
-    <div class="row" style="width:100%;gap:12px">
-      <button class="btn ghost grow" data-act="setup-no-signal">터치 신호 없이 할게요</button>
-      <button class="btn primary grow" data-act="go-login">좋아요, 다음으로</button>
-    </div>
-    ${dots(3, 1)}
+    <button class="btn primary block" data-act="setup-next" style="height:64px;font-size:20px">다음</button>
+    ${dots(ONB_N, 1)}
   </div></div>`;
 }
 
@@ -98,7 +100,7 @@ export function tutStart(practiceKind) {
           const [a, b] = l.split("|"); return `<div class="row" style="align-items:flex-start"><span class="check">${icon("check", 14, "#fff", 3)}</span><div><b style="font-size:15px">${a}</b><small class="muted" style="display:block;font-size:13px">${b}</small></div></div>`; }).join("")}
       </div>
       <p class="muted" style="font-size:14px;margin:0">동작 ${n}개 · 약 ${Math.max(1, Math.round(n * 15 / 60))}분</p>
-      <div class="row" style="margin-top:auto;gap:12px"><button class="btn ghost grow" data-act="tut-later">나중에 할게요</button><button class="btn primary grow" data-act="tut-begin">시작하기</button></div>
+      <div class="col" style="margin-top:auto;gap:6px"><button class="btn primary block" data-act="tut-begin">시작하기</button>${textBtn("tut-later", "나중에 할게요")}</div>
     </div></div>`;
 }
 
@@ -125,7 +127,7 @@ export function tutCard(t) {
     <div><h2 class="h2" style="font-size:30px">${st[1]}</h2><p class="sub">${st[2]}</p></div>
     ${box}
     <div><b style="font-size:15px">팁</b><p class="sub" style="font-size:15px;margin-top:4px">${st[5]}</p></div>
-    <div class="row" style="margin-top:auto;gap:12px"><button class="btn ghost grow" data-act="tut-skip">건너뛰기</button><button class="btn primary grow" data-act="tut-done" ${done ? "" : "disabled"}>완료</button></div>
+    <div class="col" style="margin-top:auto;gap:6px"><button class="btn primary block done-btn ${done ? "ready" : ""} ${done && t.i + 1 < t.total ? "auto" : ""}" id="donebtn" data-act="tut-done" ${done ? "" : "disabled"}><span class="fill"></span><span class="lbl">${done ? icon("check", 20, "#fff", 3) : ""}완료</span></button>${textBtn("tut-skip", "이 동작 건너뛰기")}</div>
     <p class="kbd-hint">화면을 눌러도 건너뛰기 · 완료할 수 있어요</p>`;
 }
 
@@ -158,7 +160,6 @@ export function shell(page, content, cam) {
       <div class="brand">${logo()}<b>Handrl</b></div>
       ${nav.map(([k, t, ic]) => `<button class="nav ${page === k || (k === "home" && page === "modes") || (k === "settings" && page === "account") ? "on" : ""}" data-act="nav" data-page="${k}">${icon(ic, 22, "#3D5AFE", 1.8)}${t}</button>`).join("")}
       <div class="side-bottom">
-        <button class="nav" data-act="replay-welcome">${glyph("hand", 22)}환영 인사 보기</button>
         <button class="cam-card" data-act="cam-retry"><span class="dot ${camTxt[2]}"></span><span class="col" style="text-align:left"><b>${camTxt[0]}</b><span>${camTxt[1]}</span></span></button>
       </div>
     </aside>
@@ -170,13 +171,11 @@ const head = (t, s) => `<div class="page-head"><div><h1 class="h1">${t}</h1><p c
 export function home() {
   const rec = S().recent;
   return `${head("무엇을 볼까요?", "Handrl 안에서 열면 손 동작으로 다음 · 정지 · 볼륨을 조절할 수 있어요")}
-    <div class="link-field">${icon("link", 22, "#A0A6C0")}<input id="linkin" type="url" inputmode="url" autocomplete="off" autocapitalize="off" placeholder="YouTube 주소를 붙여 넣어 주세요">
-      <button class="btn ghost small" data-act="paste">${icon("clipboard", 18)}붙여넣기</button><button class="btn primary small" data-act="open-link" style="height:52px;padding:0 26px;font-size:17px">열기</button></div>
-    <div class="grid4" style="margin-top:20px">
-      <button class="card src" data-act="src-yt"><div class="tile" style="background:#FF3B30">${icon("play", 24, "#fff")}</div><b>유튜브 영상</b><small>주소를 붙여 넣으면 바로 열려요</small></button>
-      <button class="card src" data-act="src-music"><div class="tile" style="background:#FF2D55">${icon("music", 24, "#fff")}</div><b>음악 · 재생목록</b><small>재생목록 주소 → 휙으로 다음 곡</small></button>
-      <button class="card src" data-act="src-pdf"><div class="tile" style="background:#3D5AFE">${icon("file-text", 24, "#fff")}</div><b>PDF · 발표 자료</b><small>휙으로 쪽 넘기기</small></button>
-      <button class="card src" data-act="nav" data-page="modes"><div class="tile" style="background:#2FB574">${icon("sparkles", 24, "#fff")}</div><b>상황 고르기</b><small>요리 · 공부 · 발표 모드</small></button>
+    <div class="link-field">${icon("link", 22, "#A0A6C0")}<input id="linkin" type="url" inputmode="url" autocomplete="off" autocapitalize="off" placeholder="YouTube 영상 · 재생목록 주소">
+      <button class="btn primary small" id="openbtn" data-act="open-smart" style="height:52px;padding:0 26px;font-size:17px">${icon("clipboard", 18, "#fff")}붙여넣고 열기</button></div>
+    <div class="row" style="gap:10px;margin-top:14px">
+      <button class="chipbtn" data-act="src-pdf">${icon("file-text", 18, "#3D5AFE")}PDF · 발표 자료</button>
+      <button class="chipbtn" data-act="nav" data-page="modes">${icon("sparkles", 18, "#3D5AFE")}상황 고르기</button>
     </div>
     <input type="file" id="pdfin" accept="application/pdf" class="hide">
     <div class="section-title">최근에 본 것</div>
@@ -192,22 +191,24 @@ export function modes() {
     ["present", "발표", "PDF 전체 화면 · 휙으로 쪽 넘기기 · 손 모으면 처음으로", "#2FB574", "#E9F8F0", "next"]];
   return `${head("지금 손이 바쁜가요?", "상황을 고르면 화면과 제스처가 알맞게 바뀌어요")}
     <div class="grid2" style="grid-template-columns:repeat(3,1fr)">
-    ${M.map(([k, t, d, fg, bg, g]) => `<div class="card mode-card"><div class="tile" style="width:72px;height:72px;border-radius:20px;background:${bg}">${glyph(g, 44, fg)}</div>
+    ${M.map(([k, t, d, fg, bg, g]) => { const last = S().lastModeKey === k;
+      return `<button class="card mode-card ${last ? "last" : ""}" data-act="mode" data-m="${k}"><div class="row" style="justify-content:space-between;align-items:flex-start"><div class="tile" style="width:72px;height:72px;border-radius:20px;background:${bg}">${glyph(g, 44, fg)}</div>${last ? `<span class="badge">최근에 쓴 모드</span>` : ""}</div>
       <b style="font-size:24px">${t}</b><p class="muted" style="margin:0;font-size:15px;line-height:1.5">${d}</p>
-      <button class="btn small block" data-act="mode" data-m="${k}" style="background:${bg};color:${fg};margin-top:auto;height:48px">이 모드로 시작</button></div>`).join("")}
+      <span class="go" style="color:${fg}">시작 ${icon("chevron-right", 18, fg)}</span></button>`; }).join("")}
     </div>
     <p class="muted" style="text-align:center;margin-top:24px;font-size:14px">보는 중에 다섯 손가락을 모았다가 펴면 닫고 홈으로 돌아와요</p>`;
 }
 
-export function gestures() {
+export function gestures(openK) {
   const E = S().enabled;
   return `${head("제스처", "제스처를 켜고 끄고, 어떻게 하는지 확인해요")}
-    <div class="list">${KINDS.map(([k, t, how, g, short]) => `<div class="li g-row">
-      <div class="tile">${glyph(k === "swipe" ? "next" : g, 32)}</div>
-      <div class="grow"><b>${t}</b><small>${how}</small></div>
-      <button class="btn soft small" data-act="practice" data-k="${k}">연습해 보기</button>
-      ${sw(E[k], "enable", `data-k="${k}"`)}</div>`).join("")}</div>
-    <p class="muted" style="font-size:14px;margin-top:14px">동그라미를 눌러 켜고 꺼요. Handrl 안에서 보는 영상 · PDF에서 동작해요</p>
+    <div class="list">${KINDS.map(([k, t, how, g, short]) => { const open = openK === k;
+      return `<div class="li g-row ${open ? "open" : ""}">
+      <button class="g-main" data-act="g-open" data-k="${k}"><div class="tile">${glyph(k === "swipe" ? "next" : g, 32)}</div>
+      <div class="grow"><b>${t}</b><small>${open ? how : short}</small></div>${icon(open ? "chevron-up" : "chevron-down", 20, "#A0A6C0")}</button>
+      ${sw(E[k], "enable", `data-k="${k}"`)}
+      ${open ? `<div class="g-more"><button class="btn soft small" data-act="practice" data-k="${k}">연습해 보기</button></div>` : ""}</div>`; }).join("")}</div>
+    <p class="muted" style="font-size:14px;margin-top:14px">줄을 누르면 하는 법과 연습하기가 나와요. Handrl 안에서 보는 영상 · PDF에서 동작해요</p>
     <div class="section-title">보는 것에 따라</div>
     <div class="grid2">
       <div class="card" style="padding:20px"><b>영상 · 음악</b><p class="sub" style="font-size:14px">휙 → 다음/이전 영상 · 주먹 → 재생/정지 · 검지 → 5초 · 엄지 → 볼륨 · 모으기 → 닫기</p></div>
@@ -233,19 +234,26 @@ export function history(period) {
 
 export function smart() {
   const L = S().levels, sig = S().signals;
-  return `${head("맞춤", "내 손에 맞게 인식 기준을 조금씩 바꿔요 · 기본은 Mac과 같아요")}
-    <div class="list">${KINDS.map(([k, t, , g]) => `<div class="li"><div class="tile" style="width:44px;height:44px;border-radius:12px">${glyph(k === "swipe" ? "next" : g, 28)}</div>
-      <div class="grow"><b>${t}</b><small>${sig[k] ? `되돌림 ${sig[k].undo || 0}번 · 거의 됨 ${sig[k].almost || 0}번` : "아직 신호가 없어요"}</small></div>
-      <div class="level"><button data-act="level" data-k="${k}" data-d="-1">${icon("minus", 18)}</button><span>${levelText(L[k] || 0)}</span><button data-act="level" data-k="${k}" data-d="1">${icon("plus", 18)}</button></div></div>`).join("")}</div>
-    <p class="muted" style="font-size:14px;margin-top:12px">− 너그럽게: 잘 안 될 때 · + 엄격하게: 혼자 실행될 때 (한 칸에 4%)</p>
-    <div class="section-title">신호</div>
-    <div class="list">
-      <div class="li"><div class="grow"><b>화면 터치 신호</b><small>제스처 바로 뒤에 화면 버튼으로 되돌리면 "잘못 실행"으로 기록해요 (아직 기록만)</small></div>${sw(S().touchSignal, "toggle", 'data-key="touchSignal"')}</div>
-      <div class="li"><div class="grow"><b>튜토리얼 다시 하기</b><small>다시 하면 내 손에 맞게 다시 조정해요</small></div><button class="btn soft small" data-act="tut-again">시작</button></div>
-      <div class="li"><div class="grow"><b>처음 화면 다시 보기</b><small>환영 · 준비(터치 신호) · 로그인 화면</small></div><button class="btn soft small" data-act="replay-welcome">보기</button></div>
-      <div class="li"><div class="grow"><b>알림 카드 미리 보기</b><small>엄지 위 = 네 · 엄지 아래 = 괜찮아요 (볼륨은 안 바뀜)</small></div><button class="btn soft small" data-act="card-preview">보기</button></div>
-      <div class="li"><div class="grow"><b>기본으로 되돌리기</b><small>모든 제스처를 기본 기준으로</small></div><button class="btn ghost small" data-act="level-reset">되돌리기</button></div>
-    </div>`;
+  const changed = KINDS.filter(([k]) => (L[k] || 0) !== 0);
+  return `${head("맞춤", "쓰는 동안 내 손에 맞게 알아서 조금씩 맞춰요 · 기본은 Mac과 같아요")}
+    <div class="card" style="padding:22px 24px;display:flex;gap:16px;align-items:center">
+      <div class="tile" style="width:56px;height:56px;border-radius:16px">${icon("sparkles", 28, "#3D5AFE")}</div>
+      <div class="grow"><b style="font-size:18px">${changed.length ? `${changed.length}개 제스처를 내 손에 맞췄어요` : "지금은 기본 기준으로 쓰고 있어요"}</b>
+        <p class="sub" style="font-size:14px;margin-top:2px">${changed.length ? changed.map(([k, t]) => `${t} ${levelText(L[k])}`).join(" · ") : "잘 안 되는 제스처가 있으면 튜토리얼을 다시 하면 돼요"}</p></div>
+      <button class="btn primary small" data-act="tut-again">튜토리얼 다시 하기</button>
+    </div>
+    <details class="more">
+      <summary>직접 조정하기 ${icon("chevron-down", 18, "#6B7290")}</summary>
+      <div class="list" style="margin-top:12px">${KINDS.map(([k, t, , g]) => `<div class="li"><div class="tile" style="width:44px;height:44px;border-radius:12px">${glyph(k === "swipe" ? "next" : g, 28)}</div>
+        <div class="grow"><b>${t}</b><small>${sig[k] ? `되돌림 ${sig[k].undo || 0}번 · 거의 됨 ${sig[k].almost || 0}번` : "아직 신호가 없어요"}</small></div>
+        <div class="level"><button data-act="level" data-k="${k}" data-d="-1">${icon("minus", 18)}</button><span>${levelText(L[k] || 0)}</span><button data-act="level" data-k="${k}" data-d="1">${icon("plus", 18)}</button></div></div>`).join("")}</div>
+      <p class="muted" style="font-size:14px;margin-top:12px">− 너그럽게: 잘 안 될 때 · + 엄격하게: 혼자 실행될 때 (한 칸에 4%)</p>
+      <div class="list" style="margin-top:12px">
+        <div class="li"><div class="grow"><b>화면 터치 신호</b><small>제스처 바로 뒤에 화면 버튼으로 되돌리면 "잘못 실행"으로 기록해요 (아직 기록만)</small></div>${sw(S().touchSignal, "toggle", 'data-key="touchSignal"')}</div>
+        <div class="li"><div class="grow"><b>기본으로 되돌리기</b><small>모든 제스처를 기본 기준으로</small></div>${textBtn("level-reset", "되돌리기")}</div>
+        ${DEV ? `<div class="li"><div class="grow"><b>알림 카드 미리 보기</b><small>시험용</small></div><button class="btn soft small" data-act="card-preview">보기</button></div>` : ""}
+      </div>
+    </details>`;
 }
 
 export function settings() {
@@ -253,29 +261,31 @@ export function settings() {
   return `${head("설정", "카메라, 손, 시작 방법과 개인정보를 정해요")}
     <div class="grid2" style="align-items:start">
     <div class="col" style="gap:18px">
-      <div><div class="section-title" style="margin-top:0">계정</div><button class="list" data-act="nav" data-page="account" style="width:100%;text-align:left"><div class="li">
-        <div class="tile" style="width:44px;height:44px;border-radius:50%">${icon("user", 22, "#3D5AFE")}</div><div class="grow"><b>${s.account ? esc(s.account.name) : "로그인하지 않음"}</b><small>${s.account ? "내 손 맞춤 동기화 켜짐" : "로그인하면 다른 기기에서도 내 손 맞춤을 써요"}</small></div>${icon("chevron-right", 20, "#A0A6C0")}</div></button></div>
+      ${SHOW_LOGIN ? `      <div><div class="section-title" style="margin-top:0">계정</div><button class="list" data-act="nav" data-page="account" style="width:100%;text-align:left"><div class="li">
+        <div class="tile" style="width:44px;height:44px;border-radius:50%">${icon("user", 22, "#3D5AFE")}</div><div class="grow"><b>${s.account ? esc(s.account.name) : "로그인하지 않음"}</b><small>${s.account ? "내 손 맞춤 동기화 켜짐" : "로그인하면 다른 기기에서도 내 손 맞춤을 써요"}</small></div>${icon("chevron-right", 20, "#A0A6C0")}</div></button></div>` : ""}
       <div><div class="section-title" style="margin-top:0">카메라</div><div class="list">
-        <div class="li"><div class="grow"><b>사용할 카메라</b><small>iPad 전면 카메라가 가장 잘 맞아요</small></div><span class="key">전면 카메라</span></div>
         <div class="li"><div class="grow"><b>보는 중 카메라 화면 보이기</b><small>오른쪽 아래에 작은 손 관절 화면</small></div>${sw(s.showCamera, "toggle", 'data-key="showCamera"')}</div></div></div>
       <div><div class="section-title" style="margin-top:0">손</div><div class="list">
         <div class="li"><div class="grow"><b>내 손만 인식</b><small>얼굴 근처의 손만 받아요 (옆 사람 손 무시)</small></div>${sw(s.ownerOnly, "toggle", 'data-key="ownerOnly"')}</div>
+</div></div>
+      <details class="more"><summary>고급 설정 ${icon("chevron-down", 18, "#6B7290")}</summary><div class="list" style="margin-top:12px">
         <div class="li"><div class="grow"><b>휙 방향 반대로</b><small>켜면 왼쪽으로 휙 = 다음</small></div>${sw(s.swipeReverse, "toggle", 'data-key="swipeReverse"')}</div>
         <div class="li"><div class="grow"><b>볼륨 빠르기</b><small>엄지를 오래 들고 있을 때 빨라지는 정도</small></div>
-          <div class="seg">${["천천히", "보통", "빠르게"].map((t, i) => `<button class="${s.volSpeed === i ? "on" : ""}" data-act="volspeed" data-v="${i}">${t}</button>`).join("")}</div></div></div></div>
+          <div class="seg">${["천천히", "보통", "빠르게"].map((t, i) => `<button class="${s.volSpeed === i ? "on" : ""}" data-act="volspeed" data-v="${i}">${t}</button>`).join("")}</div></div>
+        <div class="li"><div class="grow"><b>절전</b><small>손이 5초 넘게 안 보이면 천천히 찾아요</small></div>${sw(s.powerSave, "toggle", 'data-key="powerSave"')}</div></div></details>
     </div>
     <div class="col" style="gap:18px">
       <div><div class="section-title" style="margin-top:0">시작</div><div class="list">
         <div class="li"><div class="grow"><b>화면 켜 두기</b><small>제스처를 쓰는 동안 화면이 꺼지지 않아요</small></div>${sw(s.keepAwake, "toggle", 'data-key="keepAwake"')}</div>
-        <div class="li"><div class="grow"><b>절전</b><small>손이 5초 넘게 안 보이면 천천히 찾아요</small></div>${sw(s.powerSave, "toggle", 'data-key="powerSave"')}</div>
         <div class="li"><div class="grow"><b>홈 화면에 추가</b><small>공유 버튼 › 홈 화면에 추가 → 앱처럼 전체 화면으로 열려요</small></div>${icon("share", 20, "#A0A6C0")}</div></div></div>
       <div><div class="section-title" style="margin-top:0">개인정보</div><div class="list">
         <div class="li"><div class="grow"><b>영상은 저장하지 않아요</b><small>카메라 화면은 이 iPad 안에서만 쓰고 바로 지워요. 로그인해도 올리지 않아요</small></div><span class="check">${icon("check", 14, "#fff", 3)}</span></div>
-        <div class="li"><div class="grow"><b>이 iPad의 사용 기록 지우기</b><small>언제 어떤 제스처를 썼는지 지워요</small></div><button class="btn danger small" data-act="wipe-history">지우기</button></div>
-        <div class="li"><div class="grow"><b>이 iPad의 손 데이터 지우기</b><small>맞춤 단계 · 신호 · 튜토리얼 결과를 지워요</small></div><button class="btn danger small" data-act="wipe-hand">지우기</button></div></div></div>
+        <div class="li"><div class="grow"><b>이 iPad의 사용 기록 지우기</b><small>언제 어떤 제스처를 썼는지 지워요</small></div>${textBtn("wipe-history", "지우기", 'style="color:#E5484D"')}</div>
+        <div class="li"><div class="grow"><b>이 iPad의 손 데이터 지우기</b><small>맞춤 단계 · 신호 · 튜토리얼 결과를 지워요</small></div>${textBtn("wipe-hand", "지우기", 'style="color:#E5484D"')}</div></div></div>
       <div><div class="section-title" style="margin-top:0">정보</div><div class="list">
-        <div class="li"><div class="grow"><b>튜토리얼 다시 보기</b><small>제스처 9개를 다시 연습해요</small></div><button class="btn soft small" data-act="tut-again">시작</button></div>
-        <div class="li"><div class="grow"><b>버전</b><small>Handrl for iPad 0.10 (웹) · 인식 엔진은 Mac 앱과 같아요</small></div><span class="key">0.10</span></div></div></div>
+        <div class="li"><div class="grow"><b>튜토리얼 다시 보기</b><small>제스처 9개를 다시 연습해요</small></div>${textBtn("tut-again", "시작")}</div>
+        <div class="li"><div class="grow"><b>처음 화면 다시 보기</b><small>환영 · 준비 화면</small></div>${textBtn("replay-welcome", "보기")}</div>
+        <div class="li"><div class="grow"><b>버전</b><small>Handrl for iPad 0.11 (웹) · 인식 엔진은 Mac 앱과 같아요</small></div><span class="key">0.11</span></div></div></div>
     </div></div>`;
 }
 

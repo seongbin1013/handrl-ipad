@@ -1,5 +1,5 @@
 // 한 번 열면 다음부터 빨리 열리게 (앱 파일만 저장, 영상·카메라는 저장 안 함)
-const V = "handrl-ipad-0.10.3";
+const V = "handrl-ipad-0.11.1";
 const SHELL = ["./", "./index.html", "./css/app.css", "./js/app.js", "./js/engine.js", "./js/camera.js", "./js/store.js", "./js/draw.js",
   "./js/tutorial.js", "./js/youtube.js", "./js/pdfview.js", "./js/icons.js", "./js/pages.js", "./assets/examples.json",
   "./assets/handrl-logo.png", "./assets/icon-192.png", "./manifest.json"];
@@ -14,6 +14,6 @@ self.addEventListener("fetch", e => {
   e.respondWith((async () => {
     const c = await caches.open(V);
     if (big) { const hit = await c.match(e.request); if (hit) return hit; const r = await fetch(e.request); if (r.ok) c.put(e.request, r.clone()); return r; }
-    try { const r = await fetch(e.request, { cache: "no-cache" }); if (r.ok) c.put(e.request, r.clone()); return r; } catch { return (await c.match(e.request)) || Response.error(); }
+    try { const r = await fetch(e.request); if (r.ok) c.put(e.request, r.clone()); return r; } catch { return (await c.match(e.request)) || Response.error(); }
   })());
 });
