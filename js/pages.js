@@ -118,7 +118,7 @@ export function tutCard(t) {
   const st = t.step, done = t.done;
   const steps = t.order.map((_, i) => `<i class="${i < t.i ? "on" : i === t.i ? (done ? "on" : "cur") : ""}"></i>`).join("");
   let box;
-  if (done) box = `<div class="statusbox ok"><span class="ring" style="background:#2FB574">${icon("check", 22, "#fff", 3)}</span><div><b>인식됐어요!</b><small>${t.i + 1 >= t.total ? "완료를 누르면 연습이 끝나요" : "잠시 뒤 다음 동작으로 넘어가요"}</small></div></div>`;
+  if (done) box = `<div class="statusbox ok"><span class="ring" style="background:#1A8F55">${icon("check", 22, "#fff", 3)}</span><div><b>인식됐어요!</b><small>${t.i + 1 >= t.total ? "완료를 누르면 연습이 끝나요" : "잠시 뒤 다음 동작으로 넘어가요"}</small></div></div>`;
   else if (t.wrong) box = `<div class="statusbox warn"><span class="ring">${glyph(GLYPH_OF[t.wrong] || "hand", 24, "#FF8A00")}</span><div><b>"${DETAIL_KO[t.wrong]}"(으)로 인식됐어요</b><small>${st[2]}</small></div></div>`;
   else box = `<div class="statusbox"><span class="ring"><span style="width:14px;height:14px;border-radius:50%;background:#3D5AFE;display:block"></span></span><div><b>따라 해 보세요</b><small>인식되면 완료 버튼이 파랗게 바뀌어요</small></div></div>`;
   return `<div class="row" style="justify-content:space-between"><b style="color:#3D5AFE">${t.only ? "연습해 보기" : "처음 사용하기"}</b><span class="muted" style="font-size:14px">연습 ${t.i + 1} / ${t.total}</span></div>
@@ -135,7 +135,7 @@ export function tutEnd(t, calib) {
   const ok = t.results.filter(r => r[1] === "성공").length;
   const changed = Object.entries(calib).filter(([, v]) => v < 0);
   return `<div class="center-screen fade-in"><div class="onb" style="width:680px">
-    <div class="tile" style="width:96px;height:96px;border-radius:50%;background:#2FB574">${icon("check", 52, "#fff", 3)}</div>
+    <div class="tile" style="width:96px;height:96px;border-radius:50%;background:#1A8F55">${icon("check", 52, "#fff", 3)}</div>
     <h1 class="h1">${t.only ? "연습을 마쳤어요" : "다 됐어요! 이제 손으로 써 보세요"}</h1>
     <p class="sub" style="margin-top:0">${t.total}개 중 ${ok}개 성공 · 이제 영상이나 PDF를 열고 바로 써 보세요</p>
     <div class="row" style="gap:10px;flex-wrap:wrap;justify-content:center">
@@ -285,7 +285,7 @@ export function settings() {
       <div><div class="section-title" style="margin-top:0">정보</div><div class="list">
         <div class="li"><div class="grow"><b>튜토리얼 다시 보기</b><small>제스처 9개를 다시 연습해요</small></div>${textBtn("tut-again", "시작")}</div>
         <div class="li"><div class="grow"><b>처음 화면 다시 보기</b><small>환영 · 준비 화면</small></div>${textBtn("replay-welcome", "보기")}</div>
-        <div class="li"><div class="grow"><b>버전</b><small>Handrl for iPad 0.11 (웹) · 인식 엔진은 Mac 앱과 같아요</small></div><span class="key">0.11</span></div></div></div>
+        <div class="li"><div class="grow"><b>버전</b><small>Handrl for iPad 0.12 (웹) · 인식 엔진은 Mac 앱과 같아요</small></div><span class="key">0.11</span></div></div></div>
     </div></div>`;
 }
 
