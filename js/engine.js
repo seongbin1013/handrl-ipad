@@ -511,6 +511,7 @@ export class Engine {
       s.prevWrist = [lm[0].x, lm[0].y];
       if (s.handSince === null) s.handSince = now;
       const ready = now - s.handSince >= C.READY_TIME;
+      this.touchHook?.(now, lm, ready);   // (15일차) 프리미엄 터치: Mac 엔진과 같은 자리에서 먼저 판단
       s.lastSeen = now;
       this.moveHist.push([now, lm[9].x, lm[9].y, dist(lm[0], lm[9])]);
       while (now - this.moveHist[0][0] > 1.2) this.moveHist.shift();
@@ -638,6 +639,7 @@ export class Engine {
       s.fistPeak = 0; s.seekPeak = 0;
       status = "손을 보여주세요"; this.view.ready = false;
     }
+    if (!hand) this.touchHook?.(now, null, false);
     if (C.OWNER_ONLY && this.face.size === null) status = "얼굴을 보여 주세요 (처음 한 번, 내 얼굴을 확인해요)";
     if (!this.recog) status = "제스처 인식이 꺼져 있어요";
     this.frames += 1;

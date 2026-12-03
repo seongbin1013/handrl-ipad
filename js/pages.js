@@ -285,7 +285,7 @@ export function settings() {
       <div><div class="section-title" style="margin-top:0">정보</div><div class="list">
         <div class="li"><div class="grow"><b>튜토리얼 다시 보기</b><small>제스처 9개를 다시 연습해요</small></div>${textBtn("tut-again", "시작")}</div>
         <div class="li"><div class="grow"><b>처음 화면 다시 보기</b><small>환영 · 준비 화면</small></div>${textBtn("replay-welcome", "보기")}</div>
-        <div class="li"><div class="grow"><b>버전</b><small>Handrl for iPad 0.12 (웹) · 인식 엔진은 Mac 앱과 같아요</small></div><span class="key">0.11</span></div></div></div>
+        <div class="li"><div class="grow"><b>버전</b><small>Handrl for iPad 0.13 (웹) · 인식 엔진은 Mac 앱과 같아요</small></div><span class="key">0.13</span></div></div></div>
     </div></div>`;
 }
 

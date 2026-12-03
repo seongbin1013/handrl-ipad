@@ -1,0 +1,25 @@
+/* Handrl iPad – 터치(베타): 파란 포인터 · 안내 띠 · 스크롤 표시 (피그마 Mac ⑥ 컴포넌트와 같은 모양) */
+.tptr { position: fixed; left: 0; top: 0; width: 88px; height: 88px; z-index: 120; pointer-events: none; opacity: 0; transition: opacity .25s; will-change: transform; --ring: 48px; --dot: 22px; --ringa: .18; --rip: 34px; --ripa: 0; --dota: 1; }
+.tptr.show { opacity: 1; }
+.tptr i { position: absolute; left: 50%; top: 50%; border-radius: 50%; transform: translate(-50%, -50%); }
+.tptr .rip { width: var(--rip); height: var(--rip); border: 2px solid rgba(61, 90, 254, var(--ripa)); }
+.tptr .ring { width: var(--ring); height: var(--ring); background: rgba(61, 90, 254, var(--ringa)); transition: width .12s ease-out, height .12s ease-out; }
+.tptr .dot { width: var(--dot); height: var(--dot); background: var(--p); border: 3px solid #fff; box-sizing: border-box; box-shadow: 0 2px 3px rgba(15, 20, 56, .35); opacity: var(--dota); }
+.tptr .prog { position: absolute; left: 18px; top: 18px; width: 52px; height: 52px; transform: rotate(-90deg); opacity: 0; }
+.tptr.hasprog .prog { opacity: 1; }
+.tptr .prog circle { fill: none; stroke-width: 3.5; stroke-linecap: round; }
+.tptr .prog .bg { stroke: rgba(61, 90, 254, .25); opacity: 0; }
+.tptr.arming .prog .bg { opacity: 1; }
+.tptr .prog .fg { stroke: var(--p); }
+.thud { position: fixed; left: 50%; top: calc(var(--safe-t) + 52px); transform: translate(-50%, -8px); z-index: 110; max-width: calc(100% - 40px); padding: 9px 18px; border-radius: 999px; background: rgba(20, 24, 58, .92); color: #fff; font-size: 13px; font-weight: 700; opacity: 0; transition: opacity .3s, transform .3s; pointer-events: none; white-space: nowrap; }
+.thud.show { opacity: 1; transform: translate(-50%, 0); }
+.tscroll { position: fixed; right: 12px; top: 50%; width: 44px; height: 168px; margin-top: -84px; z-index: 110; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border-radius: 22px; background: rgba(255, 255, 255, .94); box-shadow: 0 6px 9px rgba(15, 20, 56, .18); pointer-events: none; }
+.tscroll.show { display: flex; }
+.tscroll b { width: 9px; height: 9px; border-left: 3px solid var(--p-mid); border-top: 3px solid var(--p-mid); }
+.tscroll .up { transform: rotate(45deg) translate(2px, 2px); }
+.tscroll .dn { transform: rotate(225deg) translate(2px, 2px); }
+.tscroll.up-on .up, .tscroll.dn-on .dn { border-color: var(--p); }
+.tscroll .bar { width: 6px; height: 92px; border-radius: 3px; background: var(--p-line); position: relative; }
+.tscroll .bar i { position: absolute; left: 0; top: 0; width: 6px; height: 40px; border-radius: 3px; background: var(--p); }
+.texport { position: fixed; left: 12px; bottom: calc(var(--safe-b) + 10px); z-index: 55; padding: 7px 14px; border-radius: 999px; background: rgba(20, 24, 58, .6); color: #fff; font-size: 12px; font-weight: 700; border: 0; }
+.texport.hide { display: none; }

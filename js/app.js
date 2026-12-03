@@ -8,6 +8,8 @@ import { YouTubeView, parseYouTube } from "./youtube.js";
 import { PdfView } from "./pdfview.js";
 import { icon, glyph } from "./icons.js";
 import * as P from "./pages.js";
+import { TouchScroll } from "./touch.js";
+import { TouchUI, LiveRec } from "./pointer.js";
 
 const S = store.s;
 const root = document.getElementById("app");
@@ -21,6 +23,20 @@ function applySettings() {
   engine.recog = S.recog;
 }
 applySettings();
+// (15일차) 프리미엄 터치(베타): 주소 뒤에 ?touch=1 을 붙이면 켜지고(이 iPad에 저장), ?touch=0 이면 꺼짐. 설정 화면의 스위치는 피그마 먼저라 아직 없음
+if (qs.get("touch") === "1") store.set({ touchBeta: true });
+if (qs.get("touch") === "0") store.set({ touchBeta: false });
+const touch = new TouchScroll(), live = new LiveRec();
+const touchUI = new TouchUI({ onExport: () => exportTouchLive() });
+const touchOn = () => !!S.touchBeta;
+engine.touchHook = (now, lm, ready) => {
+  const premium = touchOn() && S.recog && ["main", "viewer"].includes(app.route) && !(app.tut && app.tut.active);
+  let msgs = null;
+  if (lm === null) msgs = touch.lost(now);
+  else if (premium || touch.active) msgs = premium ? touch.update(now, lm, ready, true, true, 1) : touch._end(now);
+  for (const m of msgs || []) touchUI.handle(m);
+  if (touchOn()) live.add(now, lm, touch.mode, msgs);
+};
 const vision = qs.get("demo") ? new DemoVision({ engine, onFrame }, qs.get("demo")) : new Vision({ engine, onFrame });
 vision.on(() => { updatePill(); if (app.route === "main") refreshCamCard(); if (app.route === "setup") render(); });
 
@@ -55,6 +71,7 @@ function onFrame(now, hands, faces, skip) {
 }
 
 function allow(d, now, t) {
+  if (touch.active) return false;   // (15일차) 터치 · 스크롤 중에는 다른 제스처를 쉼 (Mac과 같음)
   // 알림 카드에 엄지로 대답 → 볼륨은 바꾸지 않음 (대답한 뒤 1.5초도 막음)
   if (d === "vol+" || d === "vol-") {
     if (notice.open) { const yes = d === "vol+"; notice.answer(yes); cardBlockUntil = now + 1.5; return false; }
@@ -146,6 +163,8 @@ function showExample(key) {
 const pill = document.createElement("button"); pill.className = "status-pill hide"; pill.dataset.act = "pill"; document.body.appendChild(pill);
 function updatePill() {
   const on = ["main", "viewer"].includes(app.route);
+  touchUI.setExportVisible(on && touchOn());
+  if (!on || !touchOn()) touchUI.reset();
   pill.classList.toggle("hide", !on);
   if (!on) return;
   pill.classList.toggle("ondark", app.route === "viewer" && app.view?.type !== "pdf");
@@ -286,6 +305,16 @@ function finishTutorial() {
   applySettings();
   app.calib = cal;
   go("tutEnd");
+}
+async function exportTouchLive() {
+  if (!live.count) return msg("아직 터치 기록이 없어요. 터치나 스크롤을 한 번 써 보세요");
+  const d = new Date(), name = `handrl_ipad_touch_${d.toISOString().slice(0, 10).replace(/-/g, "")}_${String(d.getHours()).padStart(2, "0")}${String(d.getMinutes()).padStart(2, "0")}.json`;
+  const blob = new Blob([live.json({ ver: "0.13.0", w: innerWidth, h: innerHeight })], { type: "application/json" });
+  const file = new File([blob], name, { type: "application/json" });
+  try { if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: "Handrl 터치 기록" }); return; } }
+  catch (e) { if (e?.name === "AbortError") return; }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
 async function exportTutorial() {
   const t = app.tut; if (!t) return;
@@ -484,4 +513,4 @@ if (qs.get("route")) Object.assign(app, { route: qs.get("route"), page: qs.get("
 if (app.route === "tut") { app.tut = new Tutorial({}); app.tut.start(performance.now() / 1000); }
 render();
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("./sw.js").catch(() => {});
-window.__handrl = { app, engine, store, vision, toast, notice, go, render };   // 시험용
+window.__handrl = { app, engine, store, vision, toast, notice, go, render, touch, touchUI, live };   // 시험용
